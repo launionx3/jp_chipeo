@@ -1,0 +1,28 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<style>html,body{margin:0;background:#000}</style>
+<div id="p"></div>
+<script src="https://www.youtube.com/iframe_api"></script>
+<script>
+let player, ready = false, queue = [];
+const send = m => parent.postMessage({ chipeo: true, ...m }, '*');
+function run(m) {
+  if (m.cmd === 'load') { player.loadVideoById(m.id, m.t); if (m.paused) setTimeout(() => player.pauseVideo(), 800); }
+  if (m.cmd === 'vol') player.setVolume(m.v);
+  if (m.cmd === 'play') player.playVideo();
+  if (m.cmd === 'pause') player.pauseVideo();
+  if (m.cmd === 'seek' && Math.abs(player.getCurrentTime() - m.t) > 3) player.seekTo(m.t, true);
+}
+function onYouTubeIframeAPIReady() {
+  player = new YT.Player('p', { width: 200, height: 200, playerVars: { autoplay: 1, controls: 0 }, events: {
+    onReady: () => { ready = true; queue.forEach(run); queue = []; },
+    onStateChange: e => { if (e.data === 0) send({ ev: 'ended' }); },
+    onError: e => send({ ev: 'error', code: e.data })
+  }});
+}
+addEventListener('message', e => {
+  if (!e.data || !e.data.chipeo) return;
+  ready ? run(e.data) : queue.push(e.data);
+});
+</script>
